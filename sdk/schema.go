@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/santhosh-tekuri/jsonschema/v6"
+	"slices"
 )
 
 // Complex properties are carried as JSON strings in v1's string map.
@@ -43,21 +44,18 @@ func (m Manifest) Validate(group string, v map[string]string) error {
 	if e != nil {
 		return errors.New("插件 Schema 无效")
 	}
-	props, _ := s["properties"].(map[string]any)
 	input := map[string]any{}
 	for k, val := range v {
 		if len(val) > 65536 {
 			return errors.New("配置字段过长")
 		}
-		def, _ := props[k].(map[string]any)
-		switch def["type"] {
-		case "number", "integer", "boolean", "array", "object":
+		if def := schema.Properties[k]; def != nil && def.Types != nil && !slices.Contains(def.Types.ToStrings(), "string") {
 			var typed any
 			if json.Unmarshal([]byte(val), &typed) != nil {
 				return fmt.Errorf("字段 %s 类型错误", k)
 			}
 			input[k] = typed
-		default:
+		} else {
 			input[k] = val
 		}
 	}
