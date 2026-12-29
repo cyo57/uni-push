@@ -1,0 +1,16 @@
+id: dingtalk-bot
+name: 钉钉应用机器人
+version: 1.0.0
+protocol: 1
+author: UniPush
+icon: send
+description: 使用应用凭证和 RobotCode，向群聊或成员投递。
+runtime: process
+messages: [text, markdown, image, file, card]
+credential:
+  client_id: {title: Client ID, type: text}
+  secret: {title: Client Secret, type: password}
+  robot_code: {title: Robot Code, type: text}
+target:
+  kind: {title: 接收类型, type: select, options: [group, user]}
+  receiver: {title: 接收目标, type: text, description: 群聊填 openConversationId，单聊填 userId}

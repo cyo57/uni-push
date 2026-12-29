@@ -1,0 +1,90 @@
+name: Verify and publish
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: local-ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      GIN_MODE: release
+      TEST_DATABASE_URL: postgres://postgres:local-ci@localhost:5432/postgres?sslmode=disable
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.29.0
+      - name: Build and verify
+        run: |
+          make build
+          go vet ./...
+          go test -race -timeout 180s ./...
+      - name: Browser smoke test
+        run: |
+          pnpm --dir web exec playwright install --with-deps chromium
+          export ADMIN_EMAIL=ci@example.org ADMIN_PASSWORD="$(openssl rand -hex 20)"
+          export MASTER_KEY="$(openssl rand -base64 32)" DATABASE_URL="$TEST_DATABASE_URL"
+          bin/server &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl --retry 20 --retry-connrefused --retry-delay 1 --fail http://localhost:8080/readyz
+          pnpm --dir web exec playwright test
+      - name: Test packaging
+        run: |
+          go run ./cmd/pack keygen "$RUNNER_TEMP/test.key"
+          SIGNING_KEY="$RUNNER_TEMP/test.key" scripts/package.sh
+          cd dist && sha256sum --check SHA256SUMS
+      - name: Prepare multi-architecture binaries
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: scripts/images.sh
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          name: images
+          path: bin/images/
+          retention-days: 1
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+          path: bin/images
+      - name: Publish GHCR manifest
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          command -v podman || (sudo apt-get update && sudo apt-get install -y podman)
+          echo "$TOKEN" | podman login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          image=ghcr.io/${GITHUB_REPOSITORY,,}
+          scripts/manifest.sh
+          podman manifest push --all localhost/unipush:release "docker://$image:$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_NAME" != *-* ]]; then
+            podman manifest push --all localhost/unipush:release "docker://$image:latest"
+          fi

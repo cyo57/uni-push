@@ -1,0 +1,21 @@
+id: dingtalk-webhook
+name: 钉钉群自定义机器人
+version: 1.0.0
+protocol: 1
+author: UniPush
+icon: radio
+description: 固定群聊机器人，支持加签、Markdown、外链图片和 ActionCard。
+runtime: http
+messages: [text, markdown, image, card]
+credential:
+  token: {title: Webhook 或 access_token, type: password}
+  secret: {title: 加签 Secret, type: password, optional: true}
+http:
+  url: https://oapi.dingtalk.com/robot/send?access_token={{credential.token}}
+  sign: dingtalk
+  success: errcode
+  bodies:
+    text: '{"msgtype":"text","text":{"content":"{{message.full}}"}}'
+    markdown: '{"msgtype":"markdown","markdown":{"title":"{{message.title}}","text":"{{message.full}}"}}'
+    image: '{"msgtype":"markdown","markdown":{"title":"图片","text":"{{message.content}}"}}'
+    card: '{"msgtype":"actionCard","actionCard":"{{message.card}}"}'

@@ -1,0 +1,14 @@
+id: wecom-bot
+name: 企业微信智能机器人
+version: 1.0.0
+protocol: 1
+author: UniPush
+icon: bot
+description: 复用智能机器人长连接，按成员或群会话 ID 主动投递。
+runtime: process
+messages: [text, markdown, image, file, card]
+credential:
+  bot_id: {title: Bot ID, type: text}
+  secret: {title: Secret, type: password}
+target:
+  chatid: {title: 会话 ID, type: text, description: 单聊填成员 userID，群聊填 chatID}

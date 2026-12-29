@@ -1,0 +1,9 @@
+FROM docker.io/library/alpine:3.23
+LABEL org.opencontainers.image.source="https://github.com/cyo57/uni-push"
+WORKDIR /app
+COPY --chown=10001:10001 data/ data/
+COPY bin/ bin/
+COPY plugins/ plugins/
+USER 10001:10001
+EXPOSE 8080
+ENTRYPOINT ["/app/bin/server"]

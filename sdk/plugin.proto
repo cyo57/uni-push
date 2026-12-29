@@ -1,0 +1,26 @@
+syntax = "proto3";
+package unipush;
+option go_package = "unipush/sdk";
+service Adapter {
+  rpc Call (Request) returns (Result);
+}
+message Request {
+  string method = 1;
+  string plugin = 2;
+  string credential_id = 3;
+  map<string,string> credential = 4;
+  map<string,string> target = 5;
+  string type = 6;
+  string title = 7;
+  string content = 8;
+  string card = 9;
+  bytes file = 10;
+  string filename = 11;
+  string delivery_id = 12;
+  map<string,string> settings = 13;
+}
+message Result {
+  string error_code = 1;
+  bool retryable = 2;
+  string protocol = 3;
+}

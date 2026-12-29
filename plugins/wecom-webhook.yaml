@@ -1,0 +1,11 @@
+id: wecom-webhook
+name: 企业微信 Webhook
+version: 1.0.0
+protocol: 1
+author: UniPush
+icon: messages
+description: 使用企业微信群 Webhook，支持文本、Markdown、图片、文件和模板卡片。
+runtime: process
+messages: [text, markdown, image, file, card]
+credential:
+  webhook: {title: 群机器人 Webhook 地址, type: password}

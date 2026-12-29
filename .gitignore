@@ -1,0 +1,14 @@
+.env
+data/
+bin/
+web/dist/
+node_modules/
+*.upkg
+*.pem
+*.key
+web/test-results/
+web/playwright-report/
+/dist/
+backups/
+*.dump
+*.tar.gz
